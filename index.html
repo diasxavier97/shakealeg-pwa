@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ef0107" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Gunners & Shakealeg FPL</title>
+  <style>
+    :root { --bg:#0b0f17; --card:#141b26; --border:#243044; --red:#ef0107; --gold:#d4af37; --text:#f3f4f6; --muted:#9ca3af; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:16px; max-width:600px; margin-inline:auto; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    h1 { font-size:1.25rem; margin:0; }
+    .badge { background:rgba(212,175,55,0.15); color:var(--gold); padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; }
+    .tabs { display:flex; gap:8px; margin-bottom:16px; }
+    .tabs button { flex:1; padding:10px; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:10px; font-weight:600; cursor:pointer; }
+    .tabs button.active { background:var(--red); border-color:var(--red); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+    .row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:0.9rem; }
+    .row:last-child { border-bottom:none; }
+    .muted { color:var(--muted); font-size:0.8rem; }
+    textarea, input { width:100%; background:#0b0f17; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:10px; margin-top:6px; font-size:0.9rem; }
+    .save-btn { width:100%; margin-top:10px; padding:10px; background:var(--gold); color:#0b0f17; font-weight:700; border:none; border-radius:8px; cursor:pointer; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Gunners & Shakealeg</h1>
+      <div class="muted" id="ist-clock">Loading IST...</div>
+    </div>
+    <span class="badge">IST</span>
+  </header>
+
+  <div class="tabs">
+    <button id="tab-ars" class="active" onclick="showTab('ars')">Arsenal Hub</button>
+    <button id="tab-fpl" onclick="showTab('fpl')">Shakealeg FPL</button>
+  </div>
+
+  <section id="view-ars">
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:8px;">Upcoming Fixtures (IST)</div>
+      <div class="row"><span><strong>Crystal Palace</strong> vs Arsenal (A)</span><span>Mon, Dec 28 · 00:30</span></div>
+      <div class="row"><span><strong>Fulham</strong> vs Arsenal (A)</span><span>Thu, Dec 31 · 01:00</span></div>
+      <div class="row"><span><strong>Arsenal</strong> vs Ipswich Town (H)</span><span>Sat, Jan 2 · 20:30</span></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;">Match Notes (Saved on Phone)</div>
+      <textarea id="ars-notes" rows="4" placeholder="Post-match thoughts, tactics, injuries..."></textarea>
+      <button class="save-btn" onclick="saveData()">Save Notes</button>
+    </div>
+  </section>
+
+  <section id="view-fpl" class="hidden">
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:8px;">Festive Deadlines (IST)</div>
+      <div class="row"><span><strong>GW17</strong> (Next)</span><span>Sat, Dec 26 · 16:30</span></div>
+      <div class="row"><span><strong>GW18</strong></span><span>Tue, Dec 29 · 23:30</span></div>
+      <div class="row"><span><strong>GW19</strong></span><span>Fri, Jan 1 · 24:00</span></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;">Shakealeg Details</div>
+      <label class="muted">FPL Manager ID</label>
+      <input id="fpl-id" placeholder="e.g. 1234567" />
+      <label class="muted" style="display:block; margin-top:8px;">Squad / Bank / FT / Chips</label>
+      <textarea id="fpl-squad" rows="5" placeholder="Paste your 15 players, ITB, FT, and remaining chips..."></textarea>
+      <button class="save-btn" onclick="saveData()">Save Shakealeg Data</button>
+    </div>
+  </section>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+    function updateClock() {
+      const now = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('ist-clock').textContent = now + ' IST';
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function showTab(tab) {
+      document.getElementById('view-ars').classList.toggle('hidden', tab !== 'ars');
+      document.getElementById('view-fpl').classList.toggle('hidden', tab !== 'fpl');
+      document.getElementById('tab-ars').classList.toggle('active', tab === 'ars');
+      document.getElementById('tab-fpl').classList.toggle('active', tab === 'fpl');
+    }
+
+    document.getElementById('ars-notes').value = localStorage.getItem('arsNotes') || '';
+    document.getElementById('fpl-id').value = localStorage.getItem('fplId') || '';
+    document.getElementById('fpl-squad').value = localStorage.getItem('fplSquad') || '';
+
+    function saveData() {
+      localStorage.setItem('arsNotes', document.getElementById('ars-notes').value);
+      localStorage.setItem('fplId', document.getElementById('fpl-id').value);
+      localStorage.setItem('fplSquad', document.getElementById('fpl-squad').value);
+      alert('Saved locally on this device.');
+    }
+  </script>
+</body>
+</html>
