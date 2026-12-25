@@ -32,7 +32,7 @@ export default async function handler(req, res) {
       || 17;
 
     const picksRes = await fetch(`https://fantasy.premierleague.com/api/entry/${id}/event/${currentGw}/picks/`, { headers });
-    const picks = picksRes.ok ? await picksRes.json() : { picks: [] };
+    const picks = picksRes.ok ? await picksRes.json() : { picks: [], active_chip: null };
 
     const lineup = (picks.picks || []).map(pk => {
       const name = players[pk.element] || pk.element;
@@ -48,6 +48,7 @@ export default async function handler(req, res) {
       manager: `${entry.player_first_name || ''} ${entry.player_last_name || ''}`.trim(),
       teamName: entry.name || 'Shakealeg',
       currentGw,
+      activeChip: picks.active_chip || 'none',
       lastGwPoints: lastGw ? lastGw.points : 'N/A',
       overallPoints: entry.summary_overall_points ?? 'N/A',
       overallRank: entry.summary_overall_rank ?? 'N/A',
