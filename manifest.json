@@ -1,0 +1,16 @@
+{
+  "name": "Gunners & Shakealeg FPL",
+  "short_name": "Shakealeg",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#ef0107",
+  "icons": [
+    {
+      "src": "https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
