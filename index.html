@@ -141,6 +141,7 @@
       localStorage.setItem('arsNotes', document.getElementById('ars-notes').value);
       localStorage.setItem('fplId', document.getElementById('fpl-id').value);
       localStorage.setItem('fplSquad', document.getElementById('fpl-squad').value);
+      buildAdvice();
       alert('Saved locally on this device.');
     }
 
@@ -154,26 +155,39 @@
         const res = await fetch('/api/fpl?id=' + encodeURIComponent(id));
         if (!res.ok) throw new Error('Server error');
         const data = await res.json();
+        const activeChip = data.activeChip || 'none';
         const summary = [
           `GW${data.currentGw} | Last: ${data.lastGwPoints} | Overall: ${data.overallPoints} | ITB: ${data.bank}`,
-          `Chips: ${data.chipsUsed}`,
+          `Active chip: ${activeChip} | Chips played: ${data.chipsUsed}`,
           `Picks: ${(data.lineup || []).join(', ')}`
         ].join('\n');
         document.getElementById('fpl-squad').value = summary;
         localStorage.setItem('fplSquad', summary);
         badge.textContent = 'Live Synced';
         msg.textContent = `Updated for ${data.teamName || id}.`;
+        buildAdvice();
       } catch {
         badge.textContent = 'Fallback';
         msg.textContent = 'API unreachable; keeping saved snapshot.';
+        buildAdvice();
       }
     }
 
     function buildAdvice() {
       const text = document.getElementById('fpl-squad').value || '';
-      const fh = /free hit[:\s]*active/i.test(text);
+      const activeMatch = text.match(/active chip:\s*([^\n|]+)/i);
+      const activeChip = activeMatch ? activeMatch[1].trim().toLowerCase() : '';
+      const hasLegacyFh = /free\s*hit[:\s]*active/i.test(text);
+      let chipStatus = 'Unverified from API — check official FPL app before deadline.';
+      if (activeChip && activeChip !== 'none') {
+        chipStatus = `API reports active chip: ${activeChip}.`;
+      } else if (activeChip === 'none') {
+        chipStatus = 'API reports no active chip (confirm manually in FPL app).';
+      } else if (hasLegacyFh) {
+        chipStatus = 'Manual note says Free Hit active (not API-verified).';
+      }
       document.getElementById('advice-list').innerHTML = `
-        <div class="row"><span><strong>Chip Check</strong></span><span>${fh ? 'Free Hit ACTIVE — verify before deadline.' : 'No active Free Hit flagged.'}</span></div>
+        <div class="row"><span><strong>Chip Check</strong></span><span>${chipStatus}</span></div>
         <div class="row"><span><strong>Captaincy</strong></span><span>Haaland baseline; Gakpo / Gabriel pivots.</span></div>
         <div class="row"><span><strong>Bench</strong></span><span>Keep N. Jackson first sub.</span></div>
       `;
