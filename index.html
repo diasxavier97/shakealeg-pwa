@@ -1,198 +1,224 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#ef0107" />
-  <link rel="manifest" href="manifest.json" />
-  <title>Gunners & Shakealeg FPL</title>
-  <style>
-    :root { --bg:#0b0f17; --card:#141b26; --border:#243044; --red:#ef0107; --gold:#d4af37; --text:#f3f4f6; --muted:#9ca3af; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--text); padding:16px; max-width:640px; margin-inline:auto; }
-    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
-    h1 { font-size:1.25rem; margin:0; }
-    .badge { background:rgba(212,175,55,0.15); color:var(--gold); padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:700; }
-    .tabs { display:flex; gap:8px; margin-bottom:14px; }
-    .tabs button { flex:1; padding:10px; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:10px; font-weight:700; cursor:pointer; }
-    .tabs button.active { background:var(--red); border-color:var(--red); }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
-    .row { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:0.9rem; }
-    .row:last-child { border-bottom:none; }
-    .muted { color:var(--muted); font-size:0.8rem; }
-    textarea, input { width:100%; background:#0b0f17; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:10px; margin-top:6px; font-size:0.9rem; }
-    .btn-row { display:flex; gap:8px; margin-top:10px; }
-    .save-btn { flex:1; padding:10px; background:var(--gold); color:#0b0f17; font-weight:700; border:none; border-radius:8px; cursor:pointer; }
-    .sync-btn { flex:1; padding:10px; background:var(--red); color:#fff; font-weight:700; border:none; border-radius:8px; cursor:pointer; }
-    .shots { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
-    .shot-box { background:#0b0f17; border:1px dashed var(--border); border-radius:10px; padding:8px; text-align:center; }
-    .shot-box img { width:100%; border-radius:8px; display:block; margin-top:6px; }
-    .hidden { display:none; }
-  </style>
-</head>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<title>Shakealeg</title>
+<style>
+:root{--bg:#0b0b10;--card:#16161f;--line:#262633;--tx:#f2f2f6;--dim:#9a9ab0;--red:#ef0107;--gold:#f5c542;--ok:#2fbf71;--bad:#ff5a5f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:78px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+header h1 span{color:var(--red)}
+button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);font-weight:600}
+main{padding:14px 16px;max-width:760px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
+.big{font-size:28px;font-weight:700}
+.dim{color:var(--dim)} .sm{font-size:13px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .g{flex:1;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat b{display:block;font-size:20px} .stat span{color:var(--dim);font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#101018;border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;border:0;background:none;color:var(--dim);font-size:11px;padding:6px 2px;border-radius:8px}
+nav button i{display:block;font-style:normal;font-size:19px}
+nav button.on{color:var(--tx);background:var(--card)}
+.d1{background:#1f8f55}.d2{background:#2fbf71;color:#05220f}.d3{background:#8a8a9c;color:#111}.d4{background:#e0733b;color:#210a00}.d5{background:#c1262c}
+.fx{display:inline-block;min-width:52px;text-align:center;border-radius:7px;padding:3px 4px;font-size:12px;font-weight:600;margin:1px}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.W{background:var(--ok);color:#04210f}.D{background:#8a8a9c;color:#111}.L{background:var(--bad);color:#2a0507}
+.pitch{background:linear-gradient(#123d22,#0e2f1a);border-radius:12px;padding:10px 4px}
+.line{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.pc{width:19%;min-width:60px;text-align:center;font-size:12px}
+.pc .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .t{color:#c9d8cd;font-size:11px}
+.pc .pt{display:inline-block;background:#0b0b10;border-radius:6px;padding:1px 7px;font-weight:700;margin-top:2px}
+.flag{color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;text-align:center;border-top:1px solid var(--line)}
+th{color:var(--dim);font-weight:600;font-size:11px;border-top:0}
+td:nth-child(2),th:nth-child(2){text-align:left}
+tr.me td{background:#2a0d10;font-weight:700}
+textarea,input{width:100%;background:#0f0f16;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:200px}
+.err{color:var(--bad)}
+</style></head>
 <body>
-  <header>
-    <div>
-      <h1>Gunners & Shakealeg</h1>
-      <div class="muted" id="ist-clock">Loading IST...</div>
-    </div>
-    <span class="badge">IST</span>
-  </header>
+<header><h1>Shake<span>a</span>leg</h1><span id="status" class="dim sm"></span><button id="refresh">↻</button></header>
+<main id="view"><div class="card dim">Loading…</div></main>
+<nav id="nav"></nav>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const TABS = [['today','🏠','Today'],['mine','⚽','My FPL'],['ars','🔴','Arsenal'],['fix','📅','Fixtures'],['price','💷','Prices'],['notes','📝','Notes']];
+let tab = store.get('sa_tab', 'today');
+let D = { mineErr: '' };
+const POS = { 1: 'GKP', 2: 'DEF', 3: 'MID', 4: 'FWD' };
+const CHIP = { wildcard: 'Wildcard', freehit: 'Free Hit', bboost: 'Bench Boost', '3xc': 'Triple Captain' };
 
-  <div class="tabs">
-    <button id="tab-ars" class="active" onclick="showTab('ars')">Arsenal Hub</button>
-    <button id="tab-fpl" onclick="showTab('fpl')">Shakealeg FPL</button>
-    <button id="tab-adv" onclick="showTab('adv')">Advice Engine</button>
-  </div>
+async function api(p) {
+  const r = await fetch('/api/fpl?p=' + encodeURIComponent(p));
+  if (!r.ok) throw new Error(r.status === 404 ? 'not found' : 'error ' + r.status);
+  return r.json();
+}
+const fmtTime = iso => iso ? new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST' : 'TBC';
 
-  <section id="view-ars">
-    <div class="card">
-      <div style="font-weight:700; margin-bottom:8px;">Upcoming Fixtures (IST)</div>
-      <div class="row"><span><strong>Crystal Palace</strong> vs Arsenal (A)</span><span>Mon, Dec 28 · 00:30</span></div>
-      <div class="row"><span><strong>Fulham</strong> vs Arsenal (A)</span><span>Thu, Dec 31 · 01:00</span></div>
-      <div class="row"><span><strong>Arsenal</strong> vs Ipswich Town (H)</span><span>Sat, Jan 2 · 20:30</span></div>
-    </div>
-    <div class="card">
-      <div style="font-weight:700;">Match Notes (Saved on Phone)</div>
-      <textarea id="ars-notes" rows="4" placeholder="Post-match thoughts, tactics, injuries..."></textarea>
-      <button class="save-btn" onclick="saveData()">Save Notes</button>
-    </div>
-  </section>
+async function load() {
+  $('#status').textContent = 'Updating…';
+  try {
+    const [bs, fx] = await Promise.all([api('bootstrap-static/'), api('fixtures/')]);
+    D.bs = bs; D.fx = fx; D.fatal = '';
+    D.teams = Object.fromEntries(bs.teams.map(t => [t.id, t]));
+    D.pl = Object.fromEntries(bs.elements.map(p => [p.id, p]));
+    const ev = bs.events;
+    D.cur = ev.find(e => e.is_current) || [...ev].reverse().find(e => e.finished) || ev[0];
+    D.next = ev.find(e => e.is_next) || ev.find(e => !e.finished && new Date(e.deadline_time) > new Date());
+    D.ars = bs.teams.find(t => t.name === 'Arsenal');
+    render();
+    await loadMine();
+  } catch (e) { D.fatal = 'Could not load FPL data (' + e.message + '). Pull to refresh or try again in a minute.'; }
+  $('#status').textContent = D.fatal ? '' : 'Updated ' + new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+  render();
+}
+async function loadMine() {
+  const id = store.get('sa_team', '3309084');
+  D.mineErr = ''; D.mine = null;
+  try {
+    const gw = D.cur.id;
+    const [entry, hist, picks, live] = await Promise.all([
+      api(`entry/${id}/`), api(`entry/${id}/history/`), api(`entry/${id}/event/${gw}/picks/`), api(`event/${gw}/live/`)]);
+    const pts = {}; (live.elements || []).forEach(e => { pts[e.id] = e.stats.total_points; });
+    D.mine = { entry, hist, picks, pts, gw };
+  } catch (e) { D.mineErr = 'Could not load team ' + id + ' (' + e.message + '). Check the team ID on the My FPL tab.'; }
+  render();
+}
 
-  <section id="view-fpl" class="hidden">
-    <div class="card">
-      <div style="font-weight:700; margin-bottom:8px;">Live Sync & Status</div>
-      <div class="muted" id="sync-status">Snapshot Ready</div>
-      <label class="muted" style="display:block; margin-top:8px;">FPL Manager ID</label>
-      <input id="fpl-id" value="3309084" />
-      <div class="btn-row">
-        <button class="sync-btn" onclick="syncFpl()">Sync From FPL API</button>
-        <button class="save-btn" onclick="saveData()">Save Local</button>
-      </div>
-      <div class="muted" id="sync-msg" style="margin-top:8px;">Uses /api/fpl on Vercel.</div>
-    </div>
-    <div class="card">
-      <div style="font-weight:700;">GW17 Screenshots (Saved on Phone)</div>
-      <div class="shots">
-        <div class="shot-box">
-          <div class="muted">Status / Chips</div>
-          <input type="file" accept="image/*" onchange="loadShot(event, 'shotStatus')" />
-          <img id="img-status" class="hidden" alt="Status screenshot" />
-        </div>
-        <div class="shot-box">
-          <div class="muted">My Team / Pitch</div>
-          <input type="file" accept="image/*" onchange="loadShot(event, 'shotTeam')" />
-          <img id="img-team" class="hidden" alt="Team screenshot" />
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <div style="font-weight:700;">Squad / Bank / FT / Chips</div>
-      <textarea id="fpl-squad" rows="6">ID: 3309084 | ITB: £0.3m | Free Hit: Active</textarea>
-    </div>
-  </section>
+/* ---------- helpers ---------- */
+const upcoming = tid => D.fx.filter(f => !f.finished && (f.team_h === tid || f.team_a === tid))
+  .sort((a, b) => (a.kickoff_time || '9') < (b.kickoff_time || '9') ? -1 : 1);
+const finished = tid => D.fx.filter(f => f.finished && (f.team_h === tid || f.team_a === tid))
+  .sort((a, b) => a.kickoff_time < b.kickoff_time ? 1 : -1);
+const opp = (f, tid) => f.team_h === tid ? { t: D.teams[f.team_a], home: true, d: f.team_h_difficulty } : { t: D.teams[f.team_h], home: false, d: f.team_a_difficulty };
+const fxChip = (f, tid) => { const o = opp(f, tid); return `<span class="fx d${o.d}">${esc(o.t.short_name)} ${o.home ? '(H)' : '(A)'}</span>`; };
+function table() {
+  const T = {}; D.bs.teams.forEach(t => T[t.id] = { id: t.id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
+  D.fx.filter(f => (f.finished || f.finished_provisional) && f.team_h_score != null).forEach(f => {
+    const h = T[f.team_h], a = T[f.team_a]; h.p++; a.p++; h.gf += f.team_h_score; h.ga += f.team_a_score; a.gf += f.team_a_score; a.ga += f.team_h_score;
+    if (f.team_h_score > f.team_a_score) { h.w++; a.l++; h.pts += 3; } else if (f.team_h_score < f.team_a_score) { a.w++; h.l++; a.pts += 3; } else { h.d++; a.d++; h.pts++; a.pts++; }
+  });
+  return Object.values(T).sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
+}
+const flag = p => p.status === 'a' ? '' : ` <span class="flag" title="${esc(p.news)}">⚠</span>`;
+const myIds = () => new Set((D.mine ? D.mine.picks.picks : []).map(k => k.element));
 
-  <section id="view-adv" class="hidden">
-    <div class="card">
-      <div style="font-weight:700; margin-bottom:8px;">Advice Engine</div>
-      <div id="advice-list"></div>
-    </div>
-  </section>
+/* ---------- views ---------- */
+function vToday() {
+  const out = [];
+  if (D.next) out.push(`<div class="card"><h2>Next deadline · ${esc(D.next.name)}</h2><div class="big" id="cd">…</div><div class="dim sm">${esc(fmtTime(D.next.deadline_time))}</div></div>`);
+  const nf = upcoming(D.ars.id)[0];
+  if (nf) { const o = opp(nf, D.ars.id); out.push(`<div class="card"><h2>Arsenal next</h2><div class="big">${o.home ? 'Arsenal v ' + esc(o.t.name) : esc(o.t.name) + ' v Arsenal'}</div><div class="dim sm">${esc(fmtTime(nf.kickoff_time))} · GW${nf.event ?? '?'}</div></div>`); }
+  const [t] = table().filter(x => x.id === D.ars.id); const pos = table().findIndex(x => x.id === D.ars.id) + 1;
+  out.push(`<div class="card"><h2>Arsenal league position</h2><div class="big">${pos}${['th','st','nd','rd'][pos % 10 > 3 || (pos >= 11 && pos <= 13) ? 0 : pos % 10]}</div><div class="dim sm">${t.pts} pts · P${t.p} W${t.w} D${t.d} L${t.l} · GD ${t.gf - t.ga >= 0 ? '+' : ''}${t.gf - t.ga}</div></div>`);
+  if (D.mine) { const e = D.mine.entry; out.push(`<div class="card"><h2>${esc(e.name)} · GW${D.mine.gw}</h2><div class="grid"><div class="stat"><b>${e.summary_event_points ?? '–'}</b><span>GW points</span></div><div class="stat"><b>${(e.summary_overall_points ?? 0).toLocaleString('en-IN')}</b><span>Total</span></div><div class="stat"><b>${(e.summary_overall_rank ?? 0).toLocaleString('en-IN')}</b><span>Overall rank</span></div></div></div>`); }
+  else if (D.mineErr) out.push(`<div class="card err sm">${esc(D.mineErr)}</div>`);
+  return out.join('');
+}
+function vMine() {
+  const idv = store.get('sa_team', '3309084');
+  let h = '';
+  if (!D.mine) h += `<div class="card ${D.mineErr ? 'err' : 'dim'}">${esc(D.mineErr || 'Loading your team…')}</div>`;
+  else {
+    const { entry: e, hist, picks, pts, gw } = D.mine;
+    h += `<div class="card"><h2>${esc(e.name)}</h2><div class="dim sm">${esc(e.player_first_name + ' ' + e.player_last_name)}</div>
+      <div class="grid" style="margin-top:10px"><div class="stat"><b>${e.summary_event_points ?? '–'}</b><span>GW${gw} pts</span></div><div class="stat"><b>${(e.summary_overall_points ?? 0).toLocaleString('en-IN')}</b><span>Total pts</span></div><div class="stat"><b>${(e.summary_overall_rank ?? 0).toLocaleString('en-IN')}</b><span>Overall rank</span></div>
+      <div class="stat"><b>${((e.last_deadline_value ?? 0) / 10).toFixed(1)}m</b><span>Squad value</span></div><div class="stat"><b>${((e.last_deadline_bank ?? 0) / 10).toFixed(1)}m</b><span>In bank</span></div><div class="stat"><b>${(e.summary_event_rank ?? 0).toLocaleString('en-IN')}</b><span>GW rank</span></div></div></div>`;
+    const mk = pk => { const p = D.pl[pk.element], t = D.teams[p.team], nf = upcoming(p.team)[0];
+      const raw = pts[pk.element] ?? 0, pt = raw * (pk.multiplier || 1);
+      return `<div class="pc"><div class="n">${esc(p.web_name)}${pk.is_captain ? ' ©' : pk.is_vice_captain ? ' (v)' : ''}${flag(p)}</div><div class="t">${esc(t.short_name)}${nf ? ' · ' + esc(opp(nf, p.team).t.short_name) + (opp(nf, p.team).home ? '(H)' : '(A)') : ''}</div><span class="pt">${pt}</span></div>`; };
+    const xi = picks.picks.filter(k => k.position <= 11), bench = picks.picks.filter(k => k.position > 11);
+    let pitch = '';
+    [1, 2, 3, 4].forEach(type => { pitch += `<div class="line">${xi.filter(k => D.pl[k.element].element_type === type).map(mk).join('')}</div>`; });
+    h += `<div class="card"><h2>Starting XI · GW${gw}</h2><div class="pitch">${pitch}</div><h2 style="margin-top:12px">Bench</h2><div class="line" style="justify-content:flex-start">${bench.map(mk).join('')}</div>
+      <div class="dim sm">⚠ = injury/doubt. Points include captain bonus. Transfers for the next gameweek show here after its deadline.</div></div>`;
+    const chips = (hist.chips || []).map(c => `${CHIP[c.name] || esc(c.name)} (GW${c.event})`);
+    h += `<div class="card"><h2>Chips used</h2>${chips.length ? esc(chips.join(' · ')).replace(/\(GW/g, '(GW') : '<span class="dim">None yet</span>'}</div>`;
+    const rows = (hist.current || []).slice(-6).reverse().map(g => `<tr><td>${g.event}</td><td>${g.points}${g.event_transfers_cost ? ` <span class="dim">(−${g.event_transfers_cost})</span>` : ''}</td><td>${g.points_on_bench}</td><td>${(g.overall_rank || 0).toLocaleString('en-IN')}</td></tr>`).join('');
+    h += `<div class="card"><h2>Recent gameweeks</h2><table><tr><th>GW</th><th>Pts</th><th>Bench</th><th>Rank</th></tr>${rows}</table></div>`;
+  }
+  h += `<div class="card"><h2>Team ID</h2><input id="tid" inputmode="numeric" value="${esc(idv)}"><div style="margin-top:8px"><button class="pri" id="tsave">Save &amp; reload</button></div></div>`;
+  return h;
+}
+function vArs() {
+  const A = D.ars.id; let h = '';
+  const up = upcoming(A).slice(0, 5).map(f => { const o = opp(f, A); return `<div class="row"><div class="g">${fxChip(f, A)} <b>${esc(o.t.name)}</b><div class="dim sm">${esc(fmtTime(f.kickoff_time))}${f.event ? ' · GW' + f.event : ''}</div></div></div>`; }).join('');
+  h += `<div class="card"><h2>Next fixtures</h2>${up || '<span class="dim">No fixtures scheduled</span>'}</div>`;
+  const res = finished(A).slice(0, 5).map(f => { const o = opp(f, A), mine = o.home ? f.team_h_score : f.team_a_score, theirs = o.home ? f.team_a_score : f.team_h_score, r = mine > theirs ? 'W' : mine < theirs ? 'L' : 'D';
+    return `<div class="row"><span class="pill ${r}">${r}</span><div class="g"><b>${o.home ? 'Arsenal ' + mine + '–' + theirs + ' ' + esc(o.t.name) : esc(o.t.name) + ' ' + theirs + '–' + mine + ' Arsenal'}</b></div></div>`; }).join('');
+  h += `<div class="card"><h2>Recent results</h2>${res || '<span class="dim">None yet</span>'}</div>`;
+  const T = table(); const rows = T.map((r, i) => `<tr class="${r.id === A ? 'me' : ''}"><td>${i + 1}</td><td>${esc(D.teams[r.id].name)}</td><td>${r.p}</td><td>${r.gf - r.ga >= 0 ? '+' : ''}${r.gf - r.ga}</td><td>${r.pts}</td></tr>`).join('');
+  h += `<div class="card"><h2>Premier League table</h2><table><tr><th>#</th><th>Team</th><th>P</th><th>GD</th><th>Pts</th></tr>${rows}</table></div>`;
+  const mine = myIds(), sq = D.bs.elements.filter(p => p.team === A).sort((a, b) => a.element_type - b.element_type || b.total_points - a.total_points);
+  const prow = sq.map(p => `<tr><td>${POS[p.element_type]}</td><td>${mine.has(p.id) ? '★ ' : ''}${esc(p.web_name)}${flag(p)}</td><td>${(p.now_cost / 10).toFixed(1)}</td><td>${p.form}</td><td>${p.total_points}</td><td>${p.selected_by_percent}%</td></tr>`).join('');
+  h += `<div class="card"><h2>Arsenal squad in FPL</h2><table><tr><th></th><th>Player</th><th>£</th><th>Form</th><th>Pts</th><th>Sel</th></tr>${prow}</table><div class="dim sm">★ = in your team · ⚠ = injury/doubt (tap-hold for news)</div></div>`;
+  const news = sq.filter(p => p.news).map(p => `<div class="row"><div class="g"><b>${esc(p.web_name)}</b><div class="dim sm">${esc(p.news)}</div></div></div>`).join('');
+  h += `<div class="card"><h2>Injury &amp; team news</h2>${news || '<span class="dim">No flags — everyone available</span>'}</div>`;
+  return h;
+}
+function vFix() {
+  const from = (D.next || D.cur).id, gws = [0, 1, 2, 3, 4, 5].map(i => from + i).filter(g => g <= 38);
+  const mineTeams = new Set([...myIds()].map(i => D.pl[i].team));
+  const rowFor = t => { let sum = 0, n = 0;
+    const cells = gws.map(g => { const fs = D.fx.filter(f => f.event === g && (f.team_h === t.id || f.team_a === t.id)); if (!fs.length) return '<td class="dim">–</td>'; fs.forEach(f => { sum += opp(f, t.id).d; n++; }); return '<td>' + fs.map(f => fxChip(f, t.id)).join('') + '</td>'; }).join('');
+    return { t, avg: n ? sum / n : 9, html: `<tr class="${t.id === D.ars.id ? 'me' : ''}"><td></td><td>${mineTeams.has(t.id) ? '★ ' : ''}${esc(t.short_name)}</td>${cells}</tr>` }; };
+  const rows = D.bs.teams.map(rowFor).sort((a, b) => a.avg - b.avg).map(r => r.html).join('');
+  return `<div class="card"><h2>Fixture difficulty · next ${gws.length} GWs</h2><div style="overflow-x:auto"><table><tr><th></th><th>Team</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>${rows}</table></div><div class="dim sm">Easiest run at the top. ★ = a team you own players from. Green = easy, red = hard. Arsenal highlighted.</div></div>`;
+}
+function vPrice() {
+  const mine = myIds(), el = D.bs.elements;
+  const list = arr => arr.map(p => `<div class="row"><div class="g"><b>${mine.has(p.id) ? '★ ' : ''}${esc(p.web_name)}</b>${flag(p)} <span class="dim sm">${esc(D.teams[p.team].short_name)} ${POS[p.element_type]}</span></div><div>£${(p.now_cost / 10).toFixed(1)}</div><div class="dim sm" style="width:46px;text-align:right">${p.selected_by_percent}%</div></div>`).join('') || '<span class="dim">None</span>';
+  const rise = el.filter(p => p.cost_change_event > 0).sort((a, b) => b.cost_change_event - a.cost_change_event || b.transfers_in_event - a.transfers_in_event).slice(0, 10);
+  const fall = el.filter(p => p.cost_change_event < 0).sort((a, b) => a.cost_change_event - b.cost_change_event).slice(0, 10);
+  const likely = el.filter(p => p.status === 'a').sort((a, b) => b.transfers_in_event - a.transfers_in_event).slice(0, 10);
+  const form = el.filter(p => p.minutes > 300).sort((a, b) => b.form - a.form).slice(0, 10);
+  return `<div class="card"><h2>Price rises this gameweek</h2>${list(rise)}</div><div class="card"><h2>Price falls this gameweek</h2>${list(fall)}</div>
+  <div class="card"><h2>Most transferred in (may rise soon)</h2>${list(likely)}</div><div class="card"><h2>Best form</h2>${list(form)}</div><div class="dim sm">★ = in your team</div>`;
+}
+function vNotes() {
+  return `<div class="card"><h2>My plan &amp; notes</h2><textarea id="notes" placeholder="Transfers, chips, captain picks…">${esc(store.get('sa_notes', 'Chip plan 2026/27:\n- 2 free transfers + Free Hit around GW17\n- Triple Captain or Bench Boost in GW18 / GW19\n'))}</textarea><div class="dim sm" style="margin-top:6px">Saved on this phone as you type.</div></div>`;
+}
 
-  <script>
-    function updateClock() {
-      const now = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      document.getElementById('ist-clock').textContent = now + ' IST';
-    }
-    setInterval(updateClock, 1000); updateClock();
-
-    function showTab(tab) {
-      ['ars', 'fpl', 'adv'].forEach(t => {
-        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
-      });
-      if (tab === 'adv') buildAdvice();
-    }
-
-    document.getElementById('ars-notes').value = localStorage.getItem('arsNotes') || '';
-    if (localStorage.getItem('fplId')) document.getElementById('fpl-id').value = localStorage.getItem('fplId');
-    if (localStorage.getItem('fplSquad')) document.getElementById('fpl-squad').value = localStorage.getItem('fplSquad');
-
-    function renderShots() {
-      const s = localStorage.getItem('shotStatus');
-      const t = localStorage.getItem('shotTeam');
-      if (s) { const el = document.getElementById('img-status'); el.src = s; el.classList.remove('hidden'); }
-      if (t) { const el = document.getElementById('img-team'); el.src = t; el.classList.remove('hidden'); }
-    }
-    renderShots();
-
-    function loadShot(e, key) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try { localStorage.setItem(key, reader.result); renderShots(); }
-        catch { alert('Screenshot too large for localStorage.'); }
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function saveData() {
-      localStorage.setItem('arsNotes', document.getElementById('ars-notes').value);
-      localStorage.setItem('fplId', document.getElementById('fpl-id').value);
-      localStorage.setItem('fplSquad', document.getElementById('fpl-squad').value);
-      buildAdvice();
-      alert('Saved locally on this device.');
-    }
-
-    async function syncFpl() {
-      const id = (document.getElementById('fpl-id').value || '').trim();
-      if (!id) return;
-      const msg = document.getElementById('sync-msg');
-      const badge = document.getElementById('sync-status');
-      msg.textContent = 'Syncing...';
-      try {
-        const res = await fetch('/api/fpl?id=' + encodeURIComponent(id));
-        if (!res.ok) throw new Error('Server error');
-        const data = await res.json();
-        const activeChip = data.activeChip || 'none';
-        const summary = [
-          `GW${data.currentGw} | Last: ${data.lastGwPoints} | Overall: ${data.overallPoints} | ITB: ${data.bank}`,
-          `Active chip: ${activeChip} | Chips played: ${data.chipsUsed}`,
-          `Picks: ${(data.lineup || []).join(', ')}`
-        ].join('\n');
-        document.getElementById('fpl-squad').value = summary;
-        localStorage.setItem('fplSquad', summary);
-        badge.textContent = 'Live Synced';
-        msg.textContent = `Updated for ${data.teamName || id}.`;
-        buildAdvice();
-      } catch {
-        badge.textContent = 'Fallback';
-        msg.textContent = 'API unreachable; keeping saved snapshot.';
-        buildAdvice();
-      }
-    }
-
-    function buildAdvice() {
-      const text = document.getElementById('fpl-squad').value || '';
-      const activeMatch = text.match(/active chip:\s*([^\n|]+)/i);
-      const activeChip = activeMatch ? activeMatch[1].trim().toLowerCase() : '';
-      const hasLegacyFh = /free\s*hit[:\s]*active/i.test(text);
-      let chipStatus = 'Unverified from API — check official FPL app before deadline.';
-      if (activeChip && activeChip !== 'none') {
-        chipStatus = `API reports active chip: ${activeChip}.`;
-      } else if (activeChip === 'none') {
-        chipStatus = 'API reports no active chip (confirm manually in FPL app).';
-      } else if (hasLegacyFh) {
-        chipStatus = 'Manual note says Free Hit active (not API-verified).';
-      }
-      document.getElementById('advice-list').innerHTML = `
-        <div class="row"><span><strong>Chip Check</strong></span><span>${chipStatus}</span></div>
-        <div class="row"><span><strong>Captaincy</strong></span><span>Haaland baseline; Gakpo / Gabriel pivots.</span></div>
-        <div class="row"><span><strong>Bench</strong></span><span>Keep N. Jackson first sub.</span></div>
-      `;
-    }
-    buildAdvice();
-  </script>
-</body>
-</html>
+/* ---------- shell ---------- */
+function render() {
+  const nav = $('#nav');
+  nav.innerHTML = TABS.map(([k, i, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${i}</i>${l}</button>`).join('');
+  const v = $('#view');
+  if (D.fatal) { v.innerHTML = `<div class="card err">${esc(D.fatal)}</div>`; return; }
+  if (!D.bs) { v.innerHTML = '<div class="card dim">Loading…</div>'; return; }
+  const f = { today: vToday, mine: vMine, ars: vArs, fix: vFix, price: vPrice, notes: vNotes }[tab];
+  try { v.innerHTML = f(); } catch (e) { v.innerHTML = '<div class="card err">Something went wrong showing this page: ' + esc(e.message) + '</div>'; }
+  tick();
+}
+function tick() {
+  const el = $('#cd'); if (!el || !D.next) return;
+  const ms = new Date(D.next.deadline_time) - Date.now();
+  if (ms <= 0) { el.textContent = 'Deadline passed'; return; }
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  el.textContent = (d ? d + 'd ' : '') + h + 'h ' + m + 'm';
+}
+setInterval(tick, 30000);
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.t) { tab = b.dataset.t; store.set('sa_tab', tab); render(); scrollTo(0, 0); }
+  else if (b.id === 'refresh') load();
+  else if (b.id === 'tsave') { const v = ($('#tid').value || '').replace(/\D/g, ''); if (v) { store.set('sa_team', v); D.mine = null; D.mineErr = ''; render(); loadMine(); } }
+});
+document.addEventListener('input', e => { if (e.target.id === 'notes') store.set('sa_notes', e.target.value); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D.bs && Date.now() - (D.at || 0) > 120000) { D.at = Date.now(); load(); } });
+D.at = Date.now(); load();
+</script></body></html>
