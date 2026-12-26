@@ -45,6 +45,10 @@ th,td{padding:6px 4px;text-align:center;border-top:1px solid var(--line)}
 th{color:var(--dim);font-weight:600;font-size:11px;border-top:0}
 td:nth-child(2),th:nth-child(2){text-align:left}
 tr.me td{background:#2a0d10;font-weight:700}
+
+.mrow{display:flex;align-items:center;gap:8px;padding:10px 6px;border-top:1px solid var(--line);font-size:14px}
+.mrow .h{flex:1;text-align:right}.mrow .a{flex:1;text-align:left}.mrow .m{width:74px;text-align:center}
+.mrow.ars{background:#2a0d10;border-radius:8px}
 textarea,input{width:100%;background:#0f0f16;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
 textarea{min-height:200px}
 .err{color:var(--bad)}
@@ -58,7 +62,7 @@ textarea{min-height:200px}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-const TABS = [['today','🏠','Today'],['mine','⚽','My FPL'],['ars','🔴','Arsenal'],['fix','📅','Fixtures'],['anews','📰','Arsenal news'],['fnews','📣','FPL news']];
+const TABS = [['today','🏠','Today'],['mine','⚽','My FPL'],['ars','🔴','Arsenal'],['fix','📅','Fixtures'],['anews','📰','Club news'],['fnews','📣','FPL news']];
 let tab = store.get('sa_tab', 'today');
 if (!TABS.some(t => t[0] === tab)) tab = 'today';
 let D = { mineErr: '' };
@@ -174,13 +178,31 @@ function vArs() {
   return h;
 }
 function vFix() {
-  const from = (D.next || D.cur).id, gws = [0, 1, 2, 3, 4, 5].map(i => from + i).filter(g => g <= 38);
+  const first = (D.next || D.cur).id, gw = Math.min(38, Math.max(1, D.fixGw ?? first)); D.fixGw = gw;
+  const flt = D.fixFlt || 'all', A = D.ars.id;
   const mineTeams = new Set([...myIds()].map(i => D.pl[i].team));
-  const rowFor = t => { let sum = 0, n = 0;
-    const cells = gws.map(g => { const fs = D.fx.filter(f => f.event === g && (f.team_h === t.id || f.team_a === t.id)); if (!fs.length) return '<td class="dim">–</td>'; fs.forEach(f => { sum += opp(f, t.id).d; n++; }); return '<td>' + fs.map(f => fxChip(f, t.id)).join('') + '</td>'; }).join('');
-    return { t, avg: n ? sum / n : 9, html: `<tr class="${t.id === D.ars.id ? 'me' : ''}"><td></td><td>${mineTeams.has(t.id) ? '★ ' : ''}${esc(t.short_name)}</td>${cells}</tr>` }; };
-  const rows = D.bs.teams.map(rowFor).sort((a, b) => a.avg - b.avg).map(r => r.html).join('');
-  return `<div class="card"><h2>Fixture difficulty · next ${gws.length} GWs</h2><div style="overflow-x:auto"><table><tr><th></th><th>Team</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>${rows}</table></div><div class="dim sm">Easiest run at the top. ★ = a team you own players from. Green = easy, red = hard. Arsenal highlighted.</div></div>`;
+  let fs = D.fx.filter(f => f.event === gw);
+  const total = fs.length;
+  if (flt === 'ars') fs = fs.filter(f => f.team_h === A || f.team_a === A);
+  if (flt === 'mine') fs = fs.filter(f => mineTeams.has(f.team_h) || mineTeams.has(f.team_a));
+  fs.sort((a, b) => (a.kickoff_time || '9') < (b.kickoff_time || '9') ? -1 : 1);
+  const dayOf = f => f.kickoff_time ? new Date(f.kickoff_time).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' }) : 'Date to be confirmed';
+  const timeOf = f => f.kickoff_time ? new Date(f.kickoff_time).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase() : 'TBC';
+  const nm = id => (mineTeams.has(id) ? '★ ' : '') + esc(D.teams[id].name);
+  let body = '', last = '';
+  fs.forEach(f => {
+    const d = dayOf(f); if (d !== last) { body += `<div class="dim sm" style="margin:12px 0 4px;font-weight:600">${esc(d)}</div>`; last = d; }
+    const has = f.team_h_score != null && f.started !== false && (f.started || f.finished || f.finished_provisional);
+    const live = f.started && !f.finished && !f.finished_provisional;
+    const mid = has ? `<b>${f.team_h_score} – ${f.team_a_score}</b><div class="sm ${live ? 'flag' : 'dim'}">${live ? 'LIVE' : 'FT'}</div>` : `<b>${timeOf(f)}</b><div class="sm dim">IST</div>`;
+    const me = f.team_h === A || f.team_a === A;
+    body += `<div class="mrow ${me ? 'ars' : ''}"><div class="h">${nm(f.team_h)}</div><div class="m">${mid}</div><div class="a">${nm(f.team_a)}</div></div>`;
+  });
+  const ev = D.bs.events.find(e => e.id === gw);
+  const btn = (l, k, v) => `<button data-${k}="${v}" class="${k === 'flt' && flt === v ? 'pri' : ''}">${l}</button>`;
+  return `<div class="card"><div style="display:flex;align-items:center;gap:8px"><button data-gw="-1">‹</button><div style="flex:1;text-align:center"><b>${esc(ev ? ev.name : 'Gameweek ' + gw)}</b>${ev && ev.deadline_time ? `<div class="dim sm">Deadline ${esc(fmtTime(ev.deadline_time))}</div>` : ''}</div><button data-gw="1">›</button></div>
+  <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">${btn('All matches', 'flt', 'all')}${btn('Arsenal', 'flt', 'ars')}${btn('My players', 'flt', 'mine')}<button data-go="1" style="margin-left:auto">This week</button></div></div>
+  <div class="card"><h2>Premier League · ${total} matches</h2>${body || '<span class="dim">No matches to show</span>'}<div class="dim sm" style="margin-top:10px">All times in IST. ★ = a team you own players from. Arsenal highlighted.</div></div>`;
 }
 const ago = iso => { const m = Math.max(1, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
 function newsList(k) {
@@ -227,6 +249,9 @@ setInterval(tick, 30000);
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.t) { tab = b.dataset.t; store.set('sa_tab', tab); render(); scrollTo(0, 0); }
+  else if (b.dataset.gw) { D.fixGw = (D.fixGw ?? (D.next || D.cur).id) + +b.dataset.gw; render(); }
+  else if (b.dataset.go) { D.fixGw = (D.next || D.cur).id; render(); }
+  else if (b.dataset.flt) { D.fixFlt = b.dataset.flt; render(); }
   else if (b.id === 'refresh') { D.news = null; load(); }
   else if (b.id === 'tsave') { const v = ($('#tid').value || '').replace(/\D/g, ''); if (v) { store.set('sa_team', v); D.mine = null; D.mineErr = ''; render(); loadMine(); } }
 });
