@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b10">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <title>Shakealeg</title>
 <style>
 :root{--bg:#0b0b10;--card:#16161f;--line:#262633;--tx:#f2f2f6;--dim:#9a9ab0;--red:#ef0107;--gold:#f5c542;--ok:#2fbf71;--bad:#ff5a5f}
@@ -220,5 +222,6 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'notes') store.set('sa_notes', e.target.value); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D.bs && Date.now() - (D.at || 0) > 120000) { D.at = Date.now(); load(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 D.at = Date.now(); load();
 </script></body></html>
