@@ -33,11 +33,11 @@ nav button.on{color:var(--tx);background:var(--card)}
 .fx{display:inline-block;min-width:52px;text-align:center;border-radius:7px;padding:3px 4px;font-size:12px;font-weight:600;margin:1px}
 .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
 .W{background:var(--ok);color:#04210f}.D{background:#8a8a9c;color:#111}.L{background:var(--bad);color:#2a0507}
-.pitch{background:linear-gradient(#123d22,#0e2f1a);border-radius:12px;padding:10px 4px}
-.line{display:flex;justify-content:center;gap:6px;margin:8px 0}
-.pc{width:19%;min-width:60px;text-align:center;font-size:12px}
-.pc .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pc .t{color:#c9d8cd;font-size:11px}
+.pitch{background:linear-gradient(#123d22,#0e2f1a);border-radius:12px;padding:10px 0;margin:0 -10px}
+.line{display:flex;justify-content:center;gap:3px;margin:10px 0}
+.pc{flex:1 1 0;min-width:0;max-width:20%;text-align:center;font-size:12px}
+.pc .n{font-weight:700;font-size:12px;line-height:1.15;overflow-wrap:normal;word-break:normal;min-height:2.3em;display:flex;align-items:center;justify-content:center;padding:0 1px}
+.pc .t{margin-top:2px}.pc .fx{min-width:0;padding:1px 6px;font-size:11px;margin:0}
 .pc .pt{display:inline-block;background:#0b0b10;border-radius:6px;padding:1px 7px;font-weight:700;margin-top:2px}
 .flag{color:var(--gold)}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -168,7 +168,7 @@ function vMine() {
       <div class="stat"><b>${((e.last_deadline_value ?? 0) / 10).toFixed(1)}m</b><span>Squad value</span></div><div class="stat"><b>${((e.last_deadline_bank ?? 0) / 10).toFixed(1)}m</b><span>In bank</span></div><div class="stat"><b>${(e.summary_event_rank ?? 0).toLocaleString('en-IN')}</b><span>GW rank</span></div></div></div>`;
     const mk = pk => { const p = D.pl[pk.element], t = D.teams[p.team], nf = upcoming(p.team)[0];
       const raw = pts[pk.element] ?? 0, pt = raw * (pk.multiplier || 1);
-      return `<div class="pc"><div class="n">${esc(p.web_name)}${pk.is_captain ? ' ©' : pk.is_vice_captain ? ' (v)' : ''}${flag(p)}</div><div class="t">${esc(t.short_name)}${nf ? ' · ' + esc(opp(nf, p.team).t.short_name) + (opp(nf, p.team).home ? '(H)' : '(A)') : ''}</div><span class="pt">${pt}</span></div>`; };
+      return `<div class="pc"><div class="n" style="font-size:${p.web_name.length > 10 ? 9.5 : p.web_name.length > 8 ? 10.5 : 12}px">${esc(p.web_name)}${pk.is_captain ? ' ©' : pk.is_vice_captain ? ' (v)' : ''}${flag(p)}</div><div class="t">${nf ? fxChip(nf, p.team) : '–'}</div><span class="pt">${pt}</span></div>`; };
     const xi = picks.picks.filter(k => k.position <= 11), bench = picks.picks.filter(k => k.position > 11);
     let pitch = '';
     [1, 2, 3, 4].forEach(type => { pitch += `<div class="line">${xi.filter(k => D.pl[k.element].element_type === type).map(mk).join('')}</div>`; });
