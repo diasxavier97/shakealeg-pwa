@@ -9,8 +9,12 @@ const tag = (x, t) => { const m = x.match(new RegExp('<' + t + '[^>]*>([\\s\\S]*
 module.exports = async (req, res) => {
   const k = String((req.query && req.query.k) || '');
   if (!Q[k]) { res.status(400).json({ error: 'unknown topic' }); return; }
+  let q = Q[k];
+  const gw = parseInt(req.query && req.query.gw, 10);
+  // FPL headlines are searched for the UPCOMING gameweek, so you never read last week's tips
+  if (k === 'fpl' && gw >= 1 && gw <= 38) q = `FPL ("Gameweek ${gw}" OR "GW${gw}" OR "GW ${gw}") when:7d`;
   try {
-    const url = 'https://news.google.com/rss/search?q=' + encodeURIComponent(Q[k]) + '&hl=en-GB&gl=GB&ceid=GB:en';
+    const url = 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=en-GB&gl=GB&ceid=GB:en';
     const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Shakealeg)' } });
     if (!r.ok) throw new Error('feed ' + r.status);
     const xml = await r.text();
