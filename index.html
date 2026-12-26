@@ -121,6 +121,7 @@ function table() {
   });
   return Object.values(T).sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
 }
+const gone = p => p.status === 'u';   // FPL marks players who have left the club as unavailable ('u')
 const flag = p => p.status === 'a' ? '' : ` <span class="flag" title="${esc(p.news)}">⚠</span>`;
 const myIds = () => new Set((D.mine ? D.mine.picks.picks : []).map(k => k.element));
 
@@ -170,7 +171,7 @@ function vArs() {
   h += `<div class="card"><h2>Recent results</h2>${res || '<span class="dim">None yet</span>'}</div>`;
   const T = table(); const rows = T.map((r, i) => `<tr class="${r.id === A ? 'me' : ''}"><td>${i + 1}</td><td>${esc(D.teams[r.id].name)}</td><td>${r.p}</td><td>${r.gf - r.ga >= 0 ? '+' : ''}${r.gf - r.ga}</td><td>${r.pts}</td></tr>`).join('');
   h += `<div class="card"><h2>Premier League table</h2><table><tr><th>#</th><th>Team</th><th>P</th><th>GD</th><th>Pts</th></tr>${rows}</table></div>`;
-  const mine = myIds(), sq = D.bs.elements.filter(p => p.team === A).sort((a, b) => a.element_type - b.element_type || b.total_points - a.total_points);
+  const mine = myIds(), sq = D.bs.elements.filter(p => p.team === A && !gone(p)).sort((a, b) => a.element_type - b.element_type || b.total_points - a.total_points);
   const prow = sq.map(p => `<tr><td>${POS[p.element_type]}</td><td>${mine.has(p.id) ? '★ ' : ''}${esc(p.web_name)}${flag(p)}</td><td>${(p.now_cost / 10).toFixed(1)}</td><td>${p.form}</td><td>${p.total_points}</td><td>${p.selected_by_percent}%</td></tr>`).join('');
   h += `<div class="card"><h2>Arsenal squad in FPL</h2><table><tr><th></th><th>Player</th><th>£</th><th>Form</th><th>Pts</th><th>Sel</th></tr>${prow}</table><div class="dim sm">★ = in your team · ⚠ = injury/doubt (tap-hold for news)</div></div>`;
   const news = sq.filter(p => p.news).map(p => `<div class="row"><div class="g"><b>${esc(p.web_name)}</b><div class="dim sm">${esc(p.news)}</div></div></div>`).join('');
@@ -214,13 +215,13 @@ function newsList(k) {
 }
 async function api2(p) { const r = await fetch('/api/' + p); if (!r.ok) throw new Error(r.status); return r.json(); }
 function vANews() {
-  const sq = D.bs.elements.filter(p => p.team === D.ars.id && p.news).sort((a, b) => b.selected_by_percent - a.selected_by_percent);
+  const sq = D.bs.elements.filter(p => p.team === D.ars.id && p.news && !gone(p)).sort((a, b) => b.selected_by_percent - a.selected_by_percent);
   const inj = sq.length ? '<div class="card"><h2>Arsenal injury &amp; availability</h2>' + sq.map(p => `<div class="row"><div class="g"><b>${esc(p.web_name)}</b>${flag(p)}<div class="dim sm">${esc(p.news)}</div></div></div>`).join('') + '</div>' : '';
   return inj + newsList('arsenal');
 }
 function vFNews() {
   const mine = myIds();
-  const fl = D.bs.elements.filter(p => p.news && p.status !== 'a' && (mine.has(p.id) || +p.selected_by_percent >= 10))
+  const fl = D.bs.elements.filter(p => p.news && p.status !== 'a' && (mine.has(p.id) || (!gone(p) && +p.selected_by_percent >= 10)))
     .sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || b.selected_by_percent - a.selected_by_percent).slice(0, 15);
   const rows = fl.map(p => `<div class="row"><div class="g"><b>${mine.has(p.id) ? '★ ' : ''}${esc(p.web_name)}</b> <span class="dim sm">${esc(D.teams[p.team].short_name)} · ${p.selected_by_percent}% owned</span><div class="dim sm">${esc(p.news)}</div></div></div>`).join('');
   const fx = D.next ? `<div class="card"><h2>${esc(D.next.name)}</h2><div class="dim sm">Deadline ${esc(fmtTime(D.next.deadline_time))}</div></div>` : '';
