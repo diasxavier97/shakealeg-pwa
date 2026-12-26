@@ -48,6 +48,8 @@ tr.me td{background:#2a0d10;font-weight:700}
 
 .mrow{display:flex;align-items:center;gap:8px;padding:10px 6px;border-top:1px solid var(--line);font-size:14px}
 .mrow .h{flex:1;text-align:right}.mrow .a{flex:1;text-align:left}.mrow .m{width:74px;text-align:center}
+.detail{background:#0f0f16;border-radius:10px;padding:8px 6px;margin:2px 0 8px}
+.drow{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}.drow .h{flex:1;text-align:right}.drow .a{flex:1;text-align:left}.drow .l{width:64px;text-align:center;font-size:11px;color:var(--dim)}
 .mrow.ars{background:#2a0d10;border-radius:8px}
 textarea,input{width:100%;background:#0f0f16;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
 textarea{min-height:200px}
@@ -121,6 +123,19 @@ function table() {
   });
   return Object.values(T).sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
 }
+const curGw = () => (D.cur && !D.cur.finished) ? D.cur.id : (D.next || D.cur).id;   // the gameweek being played now, else the next one
+const pn = id => (D.pl[id] ? D.pl[id].web_name : '?');
+function fxDetail(f) {
+  const st = Object.fromEntries((f.stats || []).map(x => [x.identifier, x]));
+  const names = (arr, mult) => (arr || []).map(x => esc(pn(x.element)) + (x.value > 1 ? ' ×' + x.value : '')).join(', ') || '';
+  const sec = (label, key, emoji) => { const s = st[key]; if (!s) return ''; const h = names(s.h), a = names(s.a); if (!h && !a) return '';
+    return `<div class="drow"><div class="h">${h}</div><div class="l">${emoji}<br>${label}</div><div class="a">${a}</div></div>`; };
+  const bonus = st.bonus ? (() => { const rows = [...(st.bonus.h || []), ...(st.bonus.a || [])].sort((x, y) => y.value - x.value); return rows.length ? `<div class="drow"><div class="g" style="text-align:center;flex:1">${rows.map(x => esc(pn(x.element)) + ' ' + x.value).join(' · ')}<div class="dim sm">Bonus points</div></div></div>` : ''; })() : '';
+  const own = sec('Own goals', 'own_goals', '🥅');
+  const body = sec('Goals', 'goals_scored', '⚽') + own + sec('Assists', 'assists', '🅰️') + sec('Yellow', 'yellow_cards', '🟨') + sec('Red', 'red_cards', '🟥') + sec('Pen missed', 'penalties_missed', '❌') + sec('Pen saved', 'penalties_saved', '🧤') + sec('Saves', 'saves', '🧤') + bonus;
+  const started = f.started || f.finished || f.finished_provisional;
+  return `<div class="detail">${body || `<div class="dim sm" style="text-align:center">${started ? 'No goals or cards.' : 'Kick-off ' + esc(fmtTime(f.kickoff_time))}</div>`}${started ? '<div class="dim sm" style="text-align:center;margin-top:6px">Lineups, shots and possession are not in the free FPL data.</div>' : ''}</div>`;
+}
 const gone = p => p.status === 'u';   // FPL marks players who have left the club as unavailable ('u')
 const flag = p => p.status === 'a' ? '' : ` <span class="flag" title="${esc(p.news)}">⚠</span>`;
 const myIds = () => new Set((D.mine ? D.mine.picks.picks : []).map(k => k.element));
@@ -167,8 +182,8 @@ function vArs() {
   const up = upcoming(A).slice(0, 5).map(f => { const o = opp(f, A); return `<div class="row"><div class="g">${fxChip(f, A)} <b>${esc(o.t.name)}</b><div class="dim sm">${esc(fmtTime(f.kickoff_time))}${f.event ? ' · GW' + f.event : ''}</div></div></div>`; }).join('');
   h += `<div class="card"><h2>Next fixtures</h2>${up || '<span class="dim">No fixtures scheduled</span>'}</div>`;
   const res = finished(A).slice(0, 5).map(f => { const o = opp(f, A), mine = o.home ? f.team_h_score : f.team_a_score, theirs = o.home ? f.team_a_score : f.team_h_score, r = mine > theirs ? 'W' : mine < theirs ? 'L' : 'D';
-    return `<div class="row"><span class="pill ${r}">${r}</span><div class="g"><b>${o.home ? 'Arsenal ' + mine + '–' + theirs + ' ' + esc(o.t.name) : esc(o.t.name) + ' ' + theirs + '–' + mine + ' Arsenal'}</b></div></div>`; }).join('');
-  h += `<div class="card"><h2>Recent results</h2>${res || '<span class="dim">None yet</span>'}</div>`;
+    return `<div data-fx="${f.id}" style="cursor:pointer"><div class="row"><span class="pill ${r}">${r}</span><div class="g"><b>${o.home ? 'Arsenal ' + mine + '–' + theirs + ' ' + esc(o.t.name) : esc(o.t.name) + ' ' + theirs + '–' + mine + ' Arsenal'}</b></div></div>${D.openFx === f.id ? fxDetail(f) : ''}</div>`; }).join('');
+  h += `<div class="card"><h2>Recent results · tap for details</h2>${res || '<span class="dim">None yet</span>'}</div>`;
   const T = table(); const rows = T.map((r, i) => `<tr class="${r.id === A ? 'me' : ''}"><td>${i + 1}</td><td>${esc(D.teams[r.id].name)}</td><td>${r.p}</td><td>${r.gf - r.ga >= 0 ? '+' : ''}${r.gf - r.ga}</td><td>${r.pts}</td></tr>`).join('');
   h += `<div class="card"><h2>Premier League table</h2><table><tr><th>#</th><th>Team</th><th>P</th><th>GD</th><th>Pts</th></tr>${rows}</table></div>`;
   const mine = myIds(), sq = D.bs.elements.filter(p => p.team === A && !gone(p)).sort((a, b) => a.element_type - b.element_type || b.total_points - a.total_points);
@@ -179,7 +194,7 @@ function vArs() {
   return h;
 }
 function vFix() {
-  const first = (D.next || D.cur).id, gw = Math.min(38, Math.max(1, D.fixGw ?? first)); D.fixGw = gw;
+  const first = curGw(), gw = Math.min(38, Math.max(1, D.fixGw ?? first)); D.fixGw = gw;
   const flt = D.fixFlt || 'all', A = D.ars.id;
   const mineTeams = new Set([...myIds()].map(i => D.pl[i].team));
   let fs = D.fx.filter(f => f.event === gw);
@@ -195,15 +210,15 @@ function vFix() {
     const d = dayOf(f); if (d !== last) { body += `<div class="dim sm" style="margin:12px 0 4px;font-weight:600">${esc(d)}</div>`; last = d; }
     const has = f.team_h_score != null && f.started !== false && (f.started || f.finished || f.finished_provisional);
     const live = f.started && !f.finished && !f.finished_provisional;
-    const mid = has ? `<b>${f.team_h_score} – ${f.team_a_score}</b><div class="sm ${live ? 'flag' : 'dim'}">${live ? 'LIVE' : 'FT'}</div>` : `<b>${timeOf(f)}</b><div class="sm dim">IST</div>`;
+    const mid = has ? `<b>${f.team_h_score} – ${f.team_a_score}</b><div class="sm ${live ? 'flag' : 'dim'}">${live ? 'LIVE' + (f.minutes ? ' ' + f.minutes + "'" : '') : 'FT'}</div>` : `<b>${timeOf(f)}</b><div class="sm dim">IST</div>`;
     const me = f.team_h === A || f.team_a === A;
-    body += `<div class="mrow ${me ? 'ars' : ''}"><div class="h">${nm(f.team_h)}</div><div class="m">${mid}</div><div class="a">${nm(f.team_a)}</div></div>`;
+    body += `<div data-fx="${f.id}" style="cursor:pointer"><div class="mrow ${me ? 'ars' : ''}"><div class="h">${nm(f.team_h)}</div><div class="m">${mid}</div><div class="a">${nm(f.team_a)}</div></div>${D.openFx === f.id ? fxDetail(f) : ''}</div>`;
   });
   const ev = D.bs.events.find(e => e.id === gw);
   const btn = (l, k, v) => `<button data-${k}="${v}" class="${k === 'flt' && flt === v ? 'pri' : ''}">${l}</button>`;
   return `<div class="card"><div style="display:flex;align-items:center;gap:8px"><button data-gw="-1">‹</button><div style="flex:1;text-align:center"><b>${esc(ev ? ev.name : 'Gameweek ' + gw)}</b>${ev && ev.deadline_time ? `<div class="dim sm">Deadline ${esc(fmtTime(ev.deadline_time))}</div>` : ''}</div><button data-gw="1">›</button></div>
   <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">${btn('All matches', 'flt', 'all')}${btn('Arsenal', 'flt', 'ars')}${btn('My players', 'flt', 'mine')}<button data-go="1" style="margin-left:auto">This week</button></div></div>
-  <div class="card"><h2>Premier League · ${total} matches</h2>${body || '<span class="dim">No matches to show</span>'}<div class="dim sm" style="margin-top:10px">All times in IST. ★ = a team you own players from. Arsenal highlighted.</div></div>`;
+  <div class="card"><h2>Premier League · ${total} matches</h2>${body || '<span class="dim">No matches to show</span>'}<div class="dim sm" style="margin-top:10px">Tap a match for goals, assists, cards and bonus points. All times in IST. ★ = a team you own players from.</div></div>`;
 }
 const ago = iso => { const m = Math.max(1, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
 function newsList(k) {
@@ -248,14 +263,19 @@ function tick() {
 }
 setInterval(tick, 30000);
 document.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button');
+  if (!b) { const r = e.target.closest('[data-fx]'); if (r) { const id = +r.dataset.fx; D.openFx = D.openFx === id ? null : id; render(); } return; }
   if (b.dataset.t) { tab = b.dataset.t; store.set('sa_tab', tab); render(); scrollTo(0, 0); }
-  else if (b.dataset.gw) { D.fixGw = (D.fixGw ?? (D.next || D.cur).id) + +b.dataset.gw; render(); }
-  else if (b.dataset.go) { D.fixGw = (D.next || D.cur).id; render(); }
+  else if (b.dataset.gw) { D.fixGw = (D.fixGw ?? curGw()) + +b.dataset.gw; render(); }
+  else if (b.dataset.go) { D.fixGw = curGw(); render(); }
   else if (b.dataset.flt) { D.fixFlt = b.dataset.flt; render(); }
   else if (b.id === 'refresh') { D.news = null; load(); }
   else if (b.id === 'tsave') { const v = ($('#tid').value || '').replace(/\D/g, ''); if (v) { store.set('sa_team', v); D.mine = null; D.mineErr = ''; render(); loadMine(); } }
 });
+setInterval(async () => {   // while a match is being played, refresh scores every minute
+  if (document.hidden || !D.fx || !D.fx.some(f => f.started && !f.finished && !f.finished_provisional)) return;
+  try { D.fx = await api('fixtures/'); render(); } catch {}
+}, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D.bs && Date.now() - (D.at || 0) > 120000) { D.at = Date.now(); load(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 D.at = Date.now(); load();
