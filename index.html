@@ -58,8 +58,9 @@ textarea{min-height:200px}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-const TABS = [['today','🏠','Today'],['mine','⚽','My FPL'],['ars','🔴','Arsenal'],['fix','📅','Fixtures'],['price','💷','Prices'],['notes','📝','Notes']];
+const TABS = [['today','🏠','Today'],['mine','⚽','My FPL'],['ars','🔴','Arsenal'],['fix','📅','Fixtures'],['anews','📰','Arsenal news'],['fnews','📣','FPL news']];
 let tab = store.get('sa_tab', 'today');
+if (!TABS.some(t => t[0] === tab)) tab = 'today';
 let D = { mineErr: '' };
 const POS = { 1: 'GKP', 2: 'DEF', 3: 'MID', 4: 'FWD' };
 const CHIP = { wildcard: 'Wildcard', freehit: 'Free Hit', bboost: 'Bench Boost', '3xc': 'Triple Captain' };
@@ -181,18 +182,27 @@ function vFix() {
   const rows = D.bs.teams.map(rowFor).sort((a, b) => a.avg - b.avg).map(r => r.html).join('');
   return `<div class="card"><h2>Fixture difficulty · next ${gws.length} GWs</h2><div style="overflow-x:auto"><table><tr><th></th><th>Team</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>${rows}</table></div><div class="dim sm">Easiest run at the top. ★ = a team you own players from. Green = easy, red = hard. Arsenal highlighted.</div></div>`;
 }
-function vPrice() {
-  const mine = myIds(), el = D.bs.elements;
-  const list = arr => arr.map(p => `<div class="row"><div class="g"><b>${mine.has(p.id) ? '★ ' : ''}${esc(p.web_name)}</b>${flag(p)} <span class="dim sm">${esc(D.teams[p.team].short_name)} ${POS[p.element_type]}</span></div><div>£${(p.now_cost / 10).toFixed(1)}</div><div class="dim sm" style="width:46px;text-align:right">${p.selected_by_percent}%</div></div>`).join('') || '<span class="dim">None</span>';
-  const rise = el.filter(p => p.cost_change_event > 0).sort((a, b) => b.cost_change_event - a.cost_change_event || b.transfers_in_event - a.transfers_in_event).slice(0, 10);
-  const fall = el.filter(p => p.cost_change_event < 0).sort((a, b) => a.cost_change_event - b.cost_change_event).slice(0, 10);
-  const likely = el.filter(p => p.status === 'a').sort((a, b) => b.transfers_in_event - a.transfers_in_event).slice(0, 10);
-  const form = el.filter(p => p.minutes > 300).sort((a, b) => b.form - a.form).slice(0, 10);
-  return `<div class="card"><h2>Price rises this gameweek</h2>${list(rise)}</div><div class="card"><h2>Price falls this gameweek</h2>${list(fall)}</div>
-  <div class="card"><h2>Most transferred in (may rise soon)</h2>${list(likely)}</div><div class="card"><h2>Best form</h2>${list(form)}</div><div class="dim sm">★ = in your team</div>`;
+const ago = iso => { const m = Math.max(1, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
+function newsList(k) {
+  const n = D.news && D.news[k];
+  if (!n) { if (!D.newsLoading) D.newsLoading = {}; if (!D.newsLoading[k]) { D.newsLoading[k] = 1; api2('news?k=' + k).then(r => { (D.news = D.news || {})[k] = r.items || []; }).catch(() => { (D.news = D.news || {})[k] = 'err'; }).finally(() => { D.newsLoading[k] = 0; render(); }); } return '<div class="card dim">Loading headlines…</div>'; }
+  if (n === 'err') return '<div class="card err">Could not load headlines right now. Tap ↻ to try again.</div>';
+  if (!n.length) return '<div class="card dim">No recent headlines.</div>';
+  return '<div class="card"><h2>Latest headlines · last 7 days</h2>' + n.map(i => `<div class="row"><div class="g"><a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer" style="color:var(--tx);text-decoration:none"><b>${esc(i.title)}</b></a><div class="dim sm">${esc(i.source)} · ${ago(i.date)}</div></div></div>`).join('') + '</div>';
 }
-function vNotes() {
-  return `<div class="card"><h2>My plan &amp; notes</h2><textarea id="notes" placeholder="Transfers, chips, captain picks…">${esc(store.get('sa_notes', 'Chip plan 2026/27:\n- 2 free transfers + Free Hit around GW17\n- Triple Captain or Bench Boost in GW18 / GW19\n'))}</textarea><div class="dim sm" style="margin-top:6px">Saved on this phone as you type.</div></div>`;
+async function api2(p) { const r = await fetch('/api/' + p); if (!r.ok) throw new Error(r.status); return r.json(); }
+function vANews() {
+  const sq = D.bs.elements.filter(p => p.team === D.ars.id && p.news).sort((a, b) => b.selected_by_percent - a.selected_by_percent);
+  const inj = sq.length ? '<div class="card"><h2>Arsenal injury &amp; availability</h2>' + sq.map(p => `<div class="row"><div class="g"><b>${esc(p.web_name)}</b>${flag(p)}<div class="dim sm">${esc(p.news)}</div></div></div>`).join('') + '</div>' : '';
+  return inj + newsList('arsenal');
+}
+function vFNews() {
+  const mine = myIds();
+  const fl = D.bs.elements.filter(p => p.news && p.status !== 'a' && (mine.has(p.id) || +p.selected_by_percent >= 10))
+    .sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || b.selected_by_percent - a.selected_by_percent).slice(0, 15);
+  const rows = fl.map(p => `<div class="row"><div class="g"><b>${mine.has(p.id) ? '★ ' : ''}${esc(p.web_name)}</b> <span class="dim sm">${esc(D.teams[p.team].short_name)} · ${p.selected_by_percent}% owned</span><div class="dim sm">${esc(p.news)}</div></div></div>`).join('');
+  const fx = D.next ? `<div class="card"><h2>${esc(D.next.name)}</h2><div class="dim sm">Deadline ${esc(fmtTime(D.next.deadline_time))}</div></div>` : '';
+  return fx + `<div class="card"><h2>Injuries &amp; flags · your players first</h2>${rows || '<span class="dim">No flags on popular players</span>'}<div class="dim sm">★ = in your team</div></div>` + newsList('fpl');
 }
 
 /* ---------- shell ---------- */
@@ -202,7 +212,7 @@ function render() {
   const v = $('#view');
   if (D.fatal) { v.innerHTML = `<div class="card err">${esc(D.fatal)}</div>`; return; }
   if (!D.bs) { v.innerHTML = '<div class="card dim">Loading…</div>'; return; }
-  const f = { today: vToday, mine: vMine, ars: vArs, fix: vFix, price: vPrice, notes: vNotes }[tab];
+  const f = { today: vToday, mine: vMine, ars: vArs, fix: vFix, anews: vANews, fnews: vFNews }[tab];
   try { v.innerHTML = f(); } catch (e) { v.innerHTML = '<div class="card err">Something went wrong showing this page: ' + esc(e.message) + '</div>'; }
   tick();
 }
@@ -217,10 +227,9 @@ setInterval(tick, 30000);
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.t) { tab = b.dataset.t; store.set('sa_tab', tab); render(); scrollTo(0, 0); }
-  else if (b.id === 'refresh') load();
+  else if (b.id === 'refresh') { D.news = null; load(); }
   else if (b.id === 'tsave') { const v = ($('#tid').value || '').replace(/\D/g, ''); if (v) { store.set('sa_team', v); D.mine = null; D.mineErr = ''; render(); loadMine(); } }
 });
-document.addEventListener('input', e => { if (e.target.id === 'notes') store.set('sa_notes', e.target.value); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D.bs && Date.now() - (D.at || 0) > 120000) { D.at = Date.now(); load(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 D.at = Date.now(); load();
