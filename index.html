@@ -50,7 +50,12 @@ tr.me td{background:#2a0d10;font-weight:700}
 .mrow .h{flex:1;text-align:right}.mrow .a{flex:1;text-align:left}.mrow .m{width:74px;text-align:center}
 .detail{background:#0f0f16;border-radius:10px;padding:8px 6px;margin:2px 0 8px}
 .drow{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}.drow .h{flex:1;text-align:right}.drow .a{flex:1;text-align:left}.drow .l{width:64px;text-align:center;font-size:11px;color:var(--dim)}
-.mrow.ars{background:#2a0d10;border-radius:8px}
+.mt{--c:#6b6b85;border-left:4px solid var(--c);background:#1b1b27;border-radius:10px;margin:7px 0;overflow:hidden}
+.mt.live{--c:#2fbf71;background:#10241a}.mt.up{--c:#4c8dff}.mt.ft{--c:#6b6b85}.mt.ars{--c:#ef0107;background:#2a0d10}
+.mt .mrow{border-top:0}
+.mrow .win{font-weight:700;color:#fff}.mrow .lose{color:var(--dim)}
+.mt.live .m b{color:#2fbf71}.mt.up .m b{color:#7fb0ff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--dim)}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 textarea,input{width:100%;background:#0f0f16;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
 textarea{min-height:200px}
 .err{color:var(--bad)}
@@ -212,21 +217,22 @@ function vFix() {
     const live = f.started && !f.finished && !f.finished_provisional;
     const mid = has ? `<b>${f.team_h_score} – ${f.team_a_score}</b><div class="sm ${live ? 'flag' : 'dim'}">${live ? 'LIVE' + (f.minutes ? ' ' + f.minutes + "'" : '') : 'FT'}</div>` : `<b>${timeOf(f)}</b><div class="sm dim">IST</div>`;
     const me = f.team_h === A || f.team_a === A;
-    body += `<div data-fx="${f.id}" style="cursor:pointer"><div class="mrow ${me ? 'ars' : ''}"><div class="h">${nm(f.team_h)}</div><div class="m">${mid}</div><div class="a">${nm(f.team_a)}</div></div>${D.openFx === f.id ? fxDetail(f) : ''}</div>`;
+    const st = live ? 'live' : has ? 'ft' : 'up', hw = has && f.team_h_score > f.team_a_score, aw = has && f.team_a_score > f.team_h_score;
+    body += `<div data-fx="${f.id}" class="mt ${st} ${me ? 'ars' : ''}" style="cursor:pointer"><div class="mrow"><div class="h ${hw ? 'win' : aw ? 'lose' : ''}">${nm(f.team_h)}</div><div class="m">${mid}</div><div class="a ${aw ? 'win' : hw ? 'lose' : ''}">${nm(f.team_a)}</div></div>${D.openFx === f.id ? fxDetail(f) : ''}</div>`;
   });
   const ev = D.bs.events.find(e => e.id === gw);
   const btn = (l, k, v) => `<button data-${k}="${v}" class="${k === 'flt' && flt === v ? 'pri' : ''}">${l}</button>`;
   return `<div class="card"><div style="display:flex;align-items:center;gap:8px"><button data-gw="-1">‹</button><div style="flex:1;text-align:center"><b>${esc(ev ? ev.name : 'Gameweek ' + gw)}</b>${ev && ev.deadline_time ? `<div class="dim sm">Deadline ${esc(fmtTime(ev.deadline_time))}</div>` : ''}</div><button data-gw="1">›</button></div>
   <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">${btn('All matches', 'flt', 'all')}${btn('Arsenal', 'flt', 'ars')}${btn('My players', 'flt', 'mine')}<button data-go="1" style="margin-left:auto">This week</button></div></div>
-  <div class="card"><h2>Premier League · ${total} matches</h2>${body || '<span class="dim">No matches to show</span>'}<div class="dim sm" style="margin-top:10px">Tap a match for goals, assists, cards and bonus points. All times in IST. ★ = a team you own players from.</div></div>`;
+  <div class="card"><h2>Premier League · ${total} matches</h2>${body || '<span class="dim">No matches to show</span>'}<div class="dim sm" style="margin-top:10px"><div class="legend"><span><i style="background:#2fbf71"></i>Live</span><span><i style="background:#4c8dff"></i>Upcoming</span><span><i style="background:#6b6b85"></i>Finished</span><span><i style="background:#ef0107"></i>Arsenal</span></div>Tap a match for goals, assists, cards and bonus points. All times in IST. ★ = a team you own players from.</div></div>`;
 }
 const ago = iso => { const m = Math.max(1, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
 function newsList(k) {
   const n = D.news && D.news[k];
-  if (!n) { if (!D.newsLoading) D.newsLoading = {}; if (!D.newsLoading[k]) { D.newsLoading[k] = 1; api2('news?k=' + k).then(r => { (D.news = D.news || {})[k] = r.items || []; }).catch(() => { (D.news = D.news || {})[k] = 'err'; }).finally(() => { D.newsLoading[k] = 0; render(); }); } return '<div class="card dim">Loading headlines…</div>'; }
+  if (!n) { if (!D.newsLoading) D.newsLoading = {}; if (!D.newsLoading[k]) { D.newsLoading[k] = 1; api2('news?k=' + k + (k === 'fpl' && D.next ? '&gw=' + D.next.id : '')).then(r => { (D.news = D.news || {})[k] = r.items || []; }).catch(() => { (D.news = D.news || {})[k] = 'err'; }).finally(() => { D.newsLoading[k] = 0; render(); }); } return '<div class="card dim">Loading headlines…</div>'; }
   if (n === 'err') return '<div class="card err">Could not load headlines right now. Tap ↻ to try again.</div>';
   if (!n.length) return '<div class="card dim">No recent headlines.</div>';
-  return '<div class="card"><h2>Latest headlines · last 7 days</h2>' + n.map(i => `<div class="row"><div class="g"><a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer" style="color:var(--tx);text-decoration:none"><b>${esc(i.title)}</b></a><div class="dim sm">${esc(i.source)} · ${ago(i.date)}</div></div></div>`).join('') + '</div>';
+  return '<div class="card"><h2>' + (k === 'fpl' && D.next ? 'Headlines for ' + esc(D.next.name) : 'Latest headlines · last 7 days') + '</h2>' + n.map(i => `<div class="row"><div class="g"><a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer" style="color:var(--tx);text-decoration:none"><b>${esc(i.title)}</b></a><div class="dim sm">${esc(i.source)} · ${ago(i.date)}</div></div></div>`).join('') + '</div>';
 }
 async function api2(p) { const r = await fetch('/api/' + p); if (!r.ok) throw new Error(r.status); return r.json(); }
 function vANews() {
